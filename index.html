@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ОБЗР - Тестирование</title>
+    
+    <!-- VK Bridge -->
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    
+    <style>
+        :root {
+            /* Палитра ОБЗР */
+            --color-bg: #F4F6F8;
+            --color-primary: #4B5320;
+            --color-secondary: #8B9A6B;
+            --color-accent: #E65100;
+            --color-text: #1A1A1A;
+            --color-white: #FFFFFF;
+            --color-correct: #2E7D32;
+            --color-wrong: #C62828;
+            
+            /* Шрифты (адаптировано под мобильные экраны VK) */
+            --font-main: -apple-system, BlinkMacSystemFont, 'Roboto', 'Segoe UI', Arial, sans-serif;
+            --font-size-base: 22px;
+            --font-size-h1: 32px;
+            --font-size-h2: 26px;
+            --font-size-small: 20px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--color-bg);
+            font-family: var(--font-main);
+            font-size: var(--font-size-base);
+            color: var(--color-text);
+            line-height: 1.5;
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        /* === ЭКРАНЫ === */
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        /* === ШАПКА === */
+        .header {
+            background: var(--color-primary);
+            color: var(--color-white);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .header h1 { font-size: var(--font-size-h1); margin-bottom: 8px; }
+        .header p { font-size: var(--font-size-small); opacity: 0.9; }
+
+        /* === КАРТОЧКИ === */
+        .card {
+            background: var(--color-white);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .user-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--color-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: var(--font-size-h2);
+            font-weight: bold;
+        }
+        .user-name { font-size: var(--font-size-h2); font-weight: 600; }
+        .user-school { font-size: var(--font-size-small); color: #666; margin-top: 4px; }
+
+        /* === КНОПКИ === */
+        .btn {
+            width: 100%;
+            padding: 18px;
+            font-size: var(--font-size-base);
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: opacity 0.2s;
+        }
+        .btn:active { opacity: 0.8; }
+        .btn-primary { background: var(--color-accent); color: white; }
+        .btn-secondary { background: var(--color-white); color: var(--color-primary); border: 2px solid var(--color-primary); }
+
+        /* === ПРОГРЕСС === */
+        .progress {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        .progress-bar {
+            height: 10px;
+            background: #E0E0E0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--color-accent);
+            transition: width 0.3s;
+        }
+
+        /* === ВОПРОС === */
+        .question-number {
+            display: inline-block;
+            background: var(--color-primary);
+            color: white;
+            padding: 4px 14px;
+            border-radius: 6px;
+            font-size: var(--font-size-small);
+            margin-bottom: 14px;
+        }
+        .question-text {
+            font-size: var(--font-size-base);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* === ВАРИАНТЫ ОТВЕТОВ === */
+        .option {
+            display: block;
+            background: var(--color-bg);
+            padding: 16px 18px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            font-size: var(--font-size-base);
+            transition: all 0.2s;
+        }
+        .option:hover { border-color: var(--color-secondary); }
+        .option.selected {
+            border-color: var(--color-primary);
+            background: #E8F5E9;
+        }
+        .option.correct {
+            border-color: var(--color-correct);
+            background: #E8F5E9;
+        }
+        .option.wrong {
+            border-color: var(--color-wrong);
+            background: #FFEBEE;
+        }
+
+        /* === ОБРАТНАЯ СВЯЗЬ === */
+        .feedback {
+            padding: 16px;
+            border-radius: 10px;
+            margin-top: 16px;
+            font-size: var(--font-size-small);
+            display: none;
+        }
+        .feedback.show { display: block; }
+        .feedback.correct {
+            background: #E8F5E9;
+            border-left: 5px solid var(--color-correct);
+        }
+        .feedback.wrong {
+            background: #FFEBEE;
+            border-left: 5px solid var(--color-wrong);
+        }
+
+        /* === РЕЗУЛЬТАТ === */
+        .result-score {
+            text-align: center;
+            padding: 30px 0;
+        }
+        .result-score .score {
+            font-size: 64px;
+            font-weight: bold;
+            color: var(--color-primary);
+        }
+        .result-score .label {
+            font-size: var(--font-size-small);
+            color: #666;
+        }
+        .result-status {
+            text-align: center;
+            font-size: var(--font-size-h2);
+            font-weight: 600;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+        .result-status.passed { background: #E8F5E9; color: var(--color-correct); }
+        .result-status.failed { background: #FFEBEE; color: var(--color-wrong); }
+
+        /* === ФОРМА РЕГИСТРАЦИИ === */
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            font-size: var(--font-size-small);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 14px;
+            font-size: var(--font-size-base);
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            font-family: var(--font-main);
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ЭКРАН 1: ПРИВЕТСТВИЕ / РЕГИСТРАЦИЯ -->
+    <div id="screen-welcome" class="screen active">
+        <div class="header">
+            <h1>ОБЗР</h1>
+            <p>Платформа тестирования педагогов</p>
+        </div>
+        <div class="card">
+            <p style="margin-bottom: 16px;">Здравствуйте! Для начала работы заполните, пожалуйста, данные:</p>
+            <div class="form-group">
+                <label>ФИО</label>
+                <input type="text" id="input-name" placeholder="Иванов Иван Иванович">
+            </div>
+            <div class="form-group">
+                <label>Образовательная организация</label>
+                <input type="text" id="input-school" placeholder="ГБОУ Школа №1234">
+            </div>
+            <div class="form-group">
+                <label>Район (для Москвы)</label>
+                <input type="text" id="input-district" placeholder="СЗАО">
+            </div>
+            <button class="btn btn-primary" onclick="startApp()">Начать работу</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 2: ЛИЧНЫЙ КАБИНЕТ -->
+    <div id="screen-dashboard" class="screen">
+        <div class="header">
+            <div class="user-info">
+                <div class="user-avatar" id="user-avatar">И</div>
+                <div>
+                    <div class="user-name" id="user-name">Иванов И.И.</div>
+                    <div class="user-school" id="user-school">ГБОУ Школа №1234</div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <h2 style="color: var(--color-primary); margin-bottom: 12px;">Ваш прогресс</h2>
+            <p style="margin-bottom: 8px;">Пройдено модулей: <strong>0 / 1</strong></p>
+            <p>Средний балл: <strong>—</strong></p>
+        </div>
+        <div class="card">
+            <h2 style="color: var(--color-primary); margin-bottom: 12px;">Доступные модули</h2>
+            <div style="padding: 16px; background: var(--color-bg); border-radius: 8px; margin-bottom: 12px;">
+                <strong>Безопасность дорожного движения</strong>
+                <p style="font-size: var(--font-size-small); color: #666; margin-top: 6px;">5 вопросов • ~10 минут</p>
+            </div>
+            <button class="btn btn-primary" onclick="startTest()">Начать тест</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 3: ПРОХОЖДЕНИЕ ТЕСТА -->
+    <div id="screen-test" class="screen">
+        <div class="progress">
+            <span id="progress-text">Вопрос 1 из 5</span>
+            <span id="progress-percent">20%</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill" style="width: 20%"></div>
+        </div>
+
+        <div class="card">
+            <span class="question-number" id="question-number">Вопрос №1</span>
+            <p class="question-text" id="question-text"></p>
+            <div id="options-container"></div>
+            <div class="feedback" id="feedback"></div>
+            <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()" style="display:none;">Далее →</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 4: РЕЗУЛЬТАТЫ -->
+    <div id="screen-results" class="screen">
+        <div class="header">
+            <h1>Результаты</h1>
+        </div>
+        <div class="card">
+            <div class="result-score">
+                <div class="score" id="result-score">0/5</div>
+                <div class="label">правильных ответов</div>
+            </div>
+            <div class="result-status" id="result-status">Тест сдан!</div>
+            <p id="result-comment" style="text-align: center; margin-bottom: 16px;"></p>
+        </div>
+        <button class="btn btn-primary" onclick="goToDashboard()">В личный кабинет</button>
+        <button class="btn btn-secondary" onclick="restartTest()">Пройти ещё раз</button>
+    </div>
+
+    <script>
+        // === ИНИЦИАЛИЗАЦИЯ VK BRIDGE ===
+        try {
+            vkBridge.send('VKWebAppInit');
+            // Пытаемся получить данные пользователя из VK
+            vkBridge.send('VKWebAppGetUserInfo')
+                .then(data => {
+                    console.log('VK User:', data);
+                    // Если есть данные из VK - подставляем в форму
+                    if (data.first_name && data.last_name) {
+                        document.getElementById('input-name').value = 
+                            `${data.last_name} ${data.first_name} ${data.maiden_name || ''}`.trim();
+                    }
+                })
+                .catch(err => console.log('VK API not available, running in web mode'));
+        } catch(e) {
+            console.log('VK Bridge not initialized, running in web mode');
+        }
+
+        // === ДАННЫЕ ТЕСТА ===
+        const testQuestions = [
+            {
+                text: "Согласно ПДД РФ, при организованном движении группы детей по тротуару они должны идти только в сопровождении взрослых. Какое требование является обязательным для такой группы?",
+                options: [
+                    "Группа должна двигаться не более чем в два ряда, а сопровождающие должны находиться спереди и сзади группы.",
+                    "Группа должна двигаться строго в один ряд по краю проезжей части, если тротуар отсутствует.",
+                    "Группа должна двигаться не более чем в два ряда, а сопровождающие могут находиться только в голове колонны.",
+                    "Движение группы детей допускается только по велодорожкам при отсутствии тротуара."
+                ],
+                correct: 0,
+                feedback: "Согласно п. 4.6 ПДД РФ, сопровождающие должны находиться спереди и сзади группы с хорошо видимыми опознавательными знаками."
+            },
+            {
+                text: "Какой дорожный знак информирует водителей о приближении к участку дороги, на котором возможно появление детей, но при этом сам по себе не обозначает место для их перехода?",
+                options: [
+                    "5.19.1 «Пешеходный переход»",
+                    "1.23 «Дети»",
+                    "5.33 «Пешеходная зона»",
+                    "1.22 «Пешеходный переход»"
+                ],
+                correct: 1,
+                feedback: "Знак 1.23 «Дети» — предупреждающий. Он устанавливается за 150–300 м до участка, где возможно появление детей, но не указывает место перехода."
+            },
+            {
+                text: "Какая форма занятия наиболее эффективна для формирования практических навыков безопасного поведения подростка на дороге?",
+                options: [
+                    "Лекция с демонстрацией статистики ДТП.",
+                    "Просмотр обучающего видеоролика с обсуждением.",
+                    "Практическое занятие на учебном автогородке или с использованием мобильных тренажеров.",
+                    "Самостоятельное изучение текста ПДД с последующим опросом."
+                ],
+                correct: 2,
+                feedback: "Практические занятия на автогородках позволяют отработать алгоритмы действий в безопасных условиях, что соответствует ФГОС."
+            },
+            {
+                text: "Педагог сопровождает группу учащихся. На нерегулируемом переходе водитель не снижает скорость. Каков правильный алгоритм действий педагога?",
+                options: [
+                    "Подать сигнал рукой и продолжить движение — пешеход имеет преимущество.",
+                    "Остановить группу на тротуаре, дождаться полной остановки ТС и только затем начинать переход.",
+                    "Отправить впереди группы старшего ученика для зрительного контакта с водителем.",
+                    "Начать переход, активно размахивая ярким флажком."
+                ],
+                correct: 1,
+                feedback: "Преимущество в праве движения не означает преимущество в физической защите. Остановка и ожидание — единственный верный алгоритм."
+            },
+            {
+                text: "Какое поведение пешехода наиболее критично снижает ситуационную осведомлённость и увеличивает риск ДТП?",
+                options: [
+                    "Ношение одежды тёмных тонов в вечернее время.",
+                    "Использование наушников и смартфона во время движения.",
+                    "Переход дороги шагом, а не бегом.",
+                    "Ожидание транспорта на оборудованной площадке."
+                ],
+                correct: 1,
+                feedback: "Смартфон и наушники блокируют зрительный и слуховой каналы восприятия опасности. Педагогу ОБЗР необходимо делать на этом акцент."
+            }
+        ];
+
+        // === СОСТОЯНИЕ ПРИЛОЖЕНИЯ ===
+        let currentQuestion = 0;
+        let correctAnswers = 0;
+        let selectedOption = -1;
+        let userData = {};
+
+        // === НАВИГАЦИЯ ===
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startApp() {
+            const name = document.getElementById('input-name').value.trim();
+            const school = document.getElementById('input-school').value.trim();
+            const district = document.getElementById('input-district').value.trim();
+            
+            if (!name) {
+                alert('Пожалуйста, введите ФИО');
+                return;
+            }
+
+            userData = { name, school, district };
+            
+            // Сохраняем в localStorage (позже заменим на Firebase/VK Storage)
+            localStorage.setItem('obzr_user', JSON.stringify(userData));
+            
+            // Обновляем дашборд
+            document.getElementById('user-name').textContent = name;
+            document.getElementById('user-school').textContent = school || 'Не указана';
+            document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+            
+            showScreen('screen-dashboard');
+        }
+
+        function startTest() {
+            currentQuestion = 0;
+            correctAnswers = 0;
+            showScreen('screen-test');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = testQuestions[currentQuestion];
+            document.getElementById('question-number').textContent = `Вопрос №${currentQuestion + 1}`;
+            document.getElementById('question-text').textContent = q.text;
+            document.getElementById('progress-text').textContent = `Вопрос ${currentQuestion + 1} из ${testQuestions.length}`;
+            
+            const percent = Math.round(((currentQuestion + 1) / testQuestions.length) * 100);
+            document.getElementById('progress-percent').textContent = `${percent}%`;
+            document.getElementById('progress-fill').style.width = `${percent}%`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.textContent = opt;
+                div.onclick = () => selectOption(idx, div);
+                container.appendChild(div);
+            });
+
+            document.getElementById('feedback').classList.remove('show', 'correct', 'wrong');
+            document.getElementById('btn-next').style.display = 'none';
+            selectedOption = -1;
+        }
+
+        function selectOption(idx, element) {
+            if (selectedOption !== -1) return; // уже ответили
+            selectedOption = idx;
+
+            const q = testQuestions[currentQuestion];
+            const allOptions = document.querySelectorAll('.option');
+            const feedback = document.getElementById('feedback');
+
+            if (idx === q.correct) {
+                element.classList.add('correct');
+                correctAnswers++;
+                feedback.className = 'feedback show correct';
+                feedback.innerHTML = `<strong>✓ Верно!</strong><br>${q.feedback}`;
+            } else {
+                element.classList.add('wrong');
+                allOptions[q.correct].classList.add('correct');
+                feedback.className = 'feedback show wrong';
+                feedback.innerHTML = `<strong>✗ Неверно.</strong><br>Правильный ответ: ${q.options[q.correct]}<br><br>${q.feedback}`;
+            }
+
+            document.getElementById('btn-next').style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion >= testQuestions.length) {
+                showResults();
+            } else {
+                renderQuestion();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('result-score').textContent = `${correctAnswers}/${testQuestions.length}`;
+            const percent = Math.round((correctAnswers / testQuestions.length) * 100);
+            const status = document.getElementById('result-status');
+            const comment = document.getElementById('result-comment');
+
+            if (percent >= 80) {
+                status.className = 'result-status passed';
+                status.textContent = '✓ ТЕСТ СДАН';
+                comment.textContent = `Ваш результат: ${percent}%. Отличная профессиональная подготовка!`;
+            } else {
+                status.className = 'result-status failed';
+                status.textContent = '✗ ТЕСТ НЕ СДАН';
+                comment.textContent = `Ваш результат: ${percent}%. Необходимо повторить материал (проходной балл — 80%).`;
+            }
+
+            // Сохраняем результат
+            const results = JSON.parse(localStorage.getItem('obzr_results') || '[]');
+            results.push({
+                user: userData,
+                test: 'БДД',
+                score: correctAnswers,
+                total: testQuestions.length,
+                percent: percent,
+                passed: percent >= 80,
+                date: new Date().toISOString()
+            });
+            localStorage.setItem('obzr_results', JSON.stringify(results));
+
+            showScreen('screen-results');
+        }
+
+        function goToDashboard() {
+            showScreen('screen-dashboard');
+        }
+
+        function restartTest() {
+            startTest();
+        }
+
+        // === АВТОВХОД (если данные уже сохранены) ===
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('obzr_user');
+            if (saved) {
+                userData = JSON.parse(saved);
+                document.getElementById('user-name').textContent = userData.name;
+                document.getElementById('user-school').textContent = userData.school || 'Не указана';
+                document.getElementById('user-avatar').textContent = userData.name.charAt(0).toUpperCase();
+                showScreen('screen-dashboard');
+            }
+        });
+    </script>
+</body>
+</html>
